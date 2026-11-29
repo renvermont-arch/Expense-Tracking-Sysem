@@ -316,6 +316,9 @@ h1, h2, h3, p { margin: 0; }
 .budget-title svg { color: var(--coral-dark); }
 .budget-edit { border: 1.5px solid var(--line); border-radius: 999px; padding: 6px 14px; background: #fff; color: var(--coral-dark); font-size: 12px; font-weight: 800; }
 .budget-edit:hover { background: var(--coral-soft); border-color: #ffd3c8; }
+.budget-actions { display: flex; align-items: center; gap: 8px; }
+.budget-add { display: inline-flex; align-items: center; gap: 4px; border: 1.5px solid #cfeade; border-radius: 999px; padding: 6px 12px; background: var(--mint-soft); color: #46876e; font-size: 12px; font-weight: 800; }
+.budget-add:hover { background: #d4f1e4; border-color: #a8dcc6; }
 .budget-amounts { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 12px; }
 .budget-amounts div span { display: block; color: var(--muted); font-size: 12px; font-weight: 700; }
 .budget-amounts strong { font-size: 26px; letter-spacing: -0.8px; }
@@ -444,6 +447,10 @@ h1, h2, h3, p { margin: 0; }
 .total-preview span { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 800; }
 .total-preview strong { font-size: 19px; letter-spacing: -0.4px; }
 
+.budget-add-preview { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 12px 15px; border-radius: 14px; background: var(--mint-soft); color: #46876e; }
+.budget-add-preview span { margin-right: auto; font-size: 12px; font-weight: 800; }
+.budget-add-preview strong { font-size: 15px; letter-spacing: -0.2px; }
+
 .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
 
 /* --------------------------- touch / responsive ------------------------- */
@@ -455,6 +462,7 @@ h1, h2, h3, p { margin: 0; }
   .week-rename { right: 48px; width: 38px; height: 38px; opacity: 1; }
   .week-main { padding-right: 96px; }
   .chip-button { min-height: 42px; }
+  .budget-actions button { min-height: 40px; }
   .week-select-wrap, .currency-select-wrap { height: 46px; }
   .field input { height: 46px; }
 }
@@ -536,6 +544,8 @@ h1, h2, h3, p { margin: 0; }
   .hero-chart { align-self: stretch; align-items: stretch; }
   .spark-bars, .spark-empty { width: 100%; }
   .budget-card { padding: 15px 16px; border-radius: 18px; }
+  .budget-actions { gap: 6px; }
+  .budget-edit, .budget-add { padding-left: 10px; padding-right: 10px; }
   .budget-amounts strong { font-size: 22px; }
   .week-wrapup { padding: 16px; border-radius: 18px; }
   .wrapup-amount-block strong { font-size: 28px; }

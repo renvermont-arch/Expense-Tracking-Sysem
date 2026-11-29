@@ -30,6 +30,15 @@ export function setBudget(sessionId, amount) {
   listeners.forEach((listener) => listener());
 }
 
+export function addToBudget(sessionId, amount) {
+  const addition = Math.round(Number(amount) * 100) / 100;
+  if (!Number.isFinite(addition) || addition <= 0) return;
+  const key = `${getScope()}:${sessionId}`;
+  const currentAmount = Number(current[key]) || 0;
+  if (currentAmount <= 0) return;
+  setBudget(sessionId, currentAmount + addition);
+}
+
 export function clearBudget(sessionId) {
   const key = `${getScope()}:${sessionId}`;
   if (!(key in current)) return;
