@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api, isLocalOnly } from './api';
+import { api } from './api';
 import { checkForAppUpdate } from './pwa-updates';
 import { useCurrency } from './currency';
 import { useScope } from './scope';
@@ -280,12 +280,6 @@ export default function App() {
             </button>
           </div>
         </header>
-
-        {isLocalOnly && (
-          <div className="status-banner status-local" role="status">
-            💾 <strong>Local mode</strong> — saved on this device. Add a hosted API later to sync across devices.
-          </div>
-        )}
 
         {!online && (
           <div className="status-banner status-offline" role="status">

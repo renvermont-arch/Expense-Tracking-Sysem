@@ -438,7 +438,6 @@ h1, h2, h3, p { margin: 0; }
 .status-banner strong { font-weight: 800; }
 .status-offline { background: var(--lilac-soft); border-color: #e2d9fa; color: #6a56a3; }
 .status-sync { background: var(--mint-soft); border-color: #d1ecdf; color: var(--mint-dark); }
-.status-local { background: #fff4e3; border-color: #f8e3c2; color: #92642f; }
 
 .error-banner {
   display: flex;
