@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './api';
 import { checkForAppUpdate } from './pwa-updates';
 import { useCurrency } from './currency';
@@ -11,6 +11,7 @@ import SessionModal from './components/SessionModal';
 import Sidebar from './components/Sidebar';
 import ScopeTabs from './components/ScopeTabs';
 import SummaryCards from './components/SummaryCards';
+import TrendsPanel from './components/TrendsPanel';
 import WeekWrapUp from './components/WeekWrapUp';
 
 export default function App() {
@@ -18,6 +19,7 @@ export default function App() {
   const [selectedId, setSelectedId] = useState(null);
   const [expenses, setExpenses] = useState([]);
   const [summary, setSummary] = useState(null);
+  const [previousSummary, setPreviousSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [weekLoading, setWeekLoading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -61,6 +63,7 @@ export default function App() {
     setSelectedId(null);
     setExpenses([]);
     setSummary(null);
+    setPreviousSummary(null);
     setSidebarOpen(false);
     (async () => {
       try {
@@ -207,6 +210,32 @@ export default function App() {
 
   const selected = sessions.find((session) => session.id === selectedId);
 
+  const previousId = useMemo(() => {
+    if (!selected) return null;
+    return (
+      sessions
+        .filter((session) => session.week_start < selected.week_start)
+        .sort((a, b) => b.week_start.localeCompare(a.week_start))[0]?.id ?? null
+    );
+  }, [sessions, selected?.id, selected?.week_start]);
+
+  useEffect(() => {
+    if (!previousId) {
+      setPreviousSummary(null);
+      return undefined;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const stats = await api.getSummary(previousId);
+        if (!cancelled) setPreviousSummary(stats);
+      } catch {
+        if (!cancelled) setPreviousSummary(null);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [previousId]);
+
   return (
     <div className="app-shell" data-currency={currencyCode} data-scope={scope}>
       <Sidebar
@@ -320,6 +349,14 @@ export default function App() {
         ) : (
           <div className={`dashboard ${weekLoading ? 'is-loading' : ''}`}>
             {selected && <SummaryCards summary={summary} week={selected} />}
+            {selected && !weekLoading && (
+              <TrendsPanel
+                sessions={sessions}
+                week={selected}
+                summary={summary}
+                previousSummary={previousSummary}
+              />
+            )}
             <ExpenseList
               expenses={expenses}
               onEdit={(expense) => setModal({ type: 'edit', expense })}

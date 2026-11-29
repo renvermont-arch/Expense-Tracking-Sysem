@@ -3,8 +3,18 @@ import path from 'node:path';
 import cors from 'cors';
 import express from 'express';
 import { getPool, initDb } from './db.js';
+import { apiAuth, rateLimit } from './middleware.js';
+import {
+  clean,
+  normalizeScope,
+  validateExpense,
+  validateSession,
+  validateSessionUpdate,
+} from './validation.js';
 
 const app = express();
+
+app.disable('x-powered-by');
 
 // For a hosted API, set ALLOWED_ORIGINS to your GitHub Pages URL(s).
 // Local development keeps the permissive default for the Vite proxy.
@@ -13,19 +23,26 @@ const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
   .map((origin) => origin.trim())
   .filter(Boolean);
 app.use(cors(allowedOrigins.length ? { origin: allowedOrigins } : undefined));
-app.use(express.json());
+app.use(express.json({ limit: '32kb' }));
 
-const isDate = (value) =>
-  typeof value === 'string' &&
-  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-  !Number.isNaN(Date.parse(value));
+const positiveInt = (value, fallback) => {
+  const number = Number(value);
+  return Number.isFinite(number) && number > 0 ? Math.floor(number) : fallback;
+};
 
-const isPositiveNumber = (value) => value !== '' && value != null && Number.isFinite(Number(value)) && Number(value) > 0;
-const isNonNegativeNumber = (value) => value !== '' && value != null && Number.isFinite(Number(value)) && Number(value) >= 0;
-const clean = (value, max = 255) => String(value ?? '').trim().slice(0, max);
-const round2 = (value) => Math.round(value * 100) / 100;
-
-const normalizeScope = (value) => (value === 'personal' ? 'personal' : 'general');
+app.use('/api', (_req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('X-Frame-Options', 'DENY');
+  next();
+});
+app.use(
+  '/api',
+  rateLimit({
+    windowMs: positiveInt(process.env.RATE_LIMIT_WINDOW_MS, 60_000),
+    max: positiveInt(process.env.RATE_LIMIT_MAX, 300),
+  }),
+);
+app.use('/api', apiAuth({ token: process.env.API_TOKEN }));
 
 async function sessionExists(id, scope) {
   const params = [id];
@@ -69,24 +86,21 @@ app.get('/api/sessions', async (req, res) => {
 });
 
 app.post('/api/sessions', async (req, res) => {
-  const name = clean(req.body.name, 120);
-  const { week_start, week_end } = req.body;
-  const note = clean(req.body.note, 255);
-  const scope = normalizeScope(req.body.scope);
-
-  if (!name) return res.status(400).json({ error: 'Please give this week a name.' });
-  if (!isDate(week_start) || !isDate(week_end)) {
-    return res.status(400).json({ error: 'Please choose valid start and end dates.' });
-  }
-  if (week_end < week_start) {
-    return res.status(400).json({ error: 'The end date must be on or after the start date.' });
-  }
+  const { errors, values } = validateSession(req.body || {});
+  if (errors.length) return res.status(400).json({ error: errors.join(' ') });
 
   const [result] = await getPool().query(
     'INSERT INTO sessions (name, scope, week_start, week_end, note) VALUES (?, ?, ?, ?, ?)',
-    [name, scope, week_start, week_end, note],
+    [values.name, values.scope, values.week_start, values.week_end, values.note],
   );
-  res.status(201).json({ id: result.insertId, name, scope, week_start, week_end, note });
+  res.status(201).json({
+    id: result.insertId,
+    name: values.name,
+    scope: values.scope,
+    week_start: values.week_start,
+    week_end: values.week_end,
+    note: values.note,
+  });
 });
 
 app.put('/api/sessions/:id', async (req, res) => {
@@ -96,23 +110,13 @@ app.put('/api/sessions/:id', async (req, res) => {
     return res.status(404).json({ error: 'Week not found.' });
   }
 
-  const fields = [];
-  const values = [];
-  if (req.body.name !== undefined) {
-    const name = clean(req.body.name, 120);
-    if (!name) return res.status(400).json({ error: 'Please give this week a name.' });
-    fields.push('name = ?');
-    values.push(name);
-  }
-  if (req.body.note !== undefined) {
-    fields.push('note = ?');
-    values.push(clean(req.body.note, 255));
-  }
-  if (!fields.length) return res.status(400).json({ error: 'Nothing to update.' });
+  const { errors, fields } = validateSessionUpdate(req.body || {});
+  if (errors.length) return res.status(400).json({ error: errors.join(' ') });
 
+  const values = Object.values(fields);
   values.push(id);
   const [result] = await getPool().query(
-    `UPDATE sessions SET ${fields.join(', ')} WHERE id = ?`,
+    `UPDATE sessions SET ${Object.keys(fields).map((field) => `${field} = ?`).join(', ')} WHERE id = ?`,
     values,
   );
   if (!result.affectedRows) return res.status(404).json({ error: 'Week not found.' });
@@ -188,42 +192,15 @@ app.get('/api/sessions/:id/summary', async (req, res) => {
   });
 });
 
-function validateExpense(body) {
-  const item_name = clean(body.item_name, 150);
-  const category = clean(body.category, 60) || 'Other';
-  const unit = clean(body.unit, 30) || 'pcs';
-  const note = clean(body.note, 255);
-  const { quantity, unit_price, purchased_at } = body;
-
-  const errors = [];
-  if (!item_name) errors.push('Please enter what you bought.');
-  if (!isPositiveNumber(quantity)) errors.push('Quantity must be greater than zero.');
-  if (!isNonNegativeNumber(unit_price)) errors.push('Price cannot be negative.');
-  if (!isDate(purchased_at)) errors.push('Please choose a valid purchase date.');
-
-  return {
-    errors,
-    values: {
-      item_name,
-      category,
-      unit,
-      note,
-      quantity: Number(quantity),
-      unit_price: Number(unit_price),
-      amount: round2(Number(quantity) * Number(unit_price)),
-      purchased_at,
-    },
-  };
-}
-
 app.post('/api/expenses', async (req, res) => {
-  const session_id = Number(req.body.session_id);
-  if (!Number.isInteger(session_id) || !(await sessionExists(session_id, req.body.scope))) {
+  const body = req.body || {};
+  const session_id = Number(body.session_id);
+  if (!Number.isInteger(session_id) || !(await sessionExists(session_id, body.scope))) {
     return res.status(400).json({ error: 'Please choose a valid week first.' });
   }
 
-  const { errors, values } = validateExpense(req.body);
-  if (errors.length) return res.status(400).json({ error: errors[0] });
+  const { errors, values } = validateExpense(body);
+  if (errors.length) return res.status(400).json({ error: errors.join(' ') });
 
   const [result] = await getPool().query(
     `INSERT INTO expenses
@@ -238,12 +215,14 @@ app.post('/api/expenses', async (req, res) => {
 app.put('/api/expenses/:id', async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) return res.status(400).json({ error: 'Invalid expense.' });
-  if (req.query.scope && !(await expenseInScope(id, req.query.scope))) {
+
+  const body = req.body || {};
+  if (!(await expenseInScope(id, body.scope || req.query.scope))) {
     return res.status(404).json({ error: 'Expense not found.' });
   }
 
-  const { errors, values } = validateExpense(req.body);
-  if (errors.length) return res.status(400).json({ error: errors[0] });
+  const { errors, values } = validateExpense(body);
+  if (errors.length) return res.status(400).json({ error: errors.join(' ') });
 
   const [result] = await getPool().query(
     `UPDATE expenses SET item_name = ?, category = ?, quantity = ?, unit = ?,
@@ -258,13 +237,15 @@ app.put('/api/expenses/:id', async (req, res) => {
 app.delete('/api/expenses/:id', async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) return res.status(400).json({ error: 'Invalid expense.' });
-  if (req.query.scope && !(await expenseInScope(id, req.query.scope))) {
+  if (!(await expenseInScope(id, req.query.scope))) {
     return res.status(404).json({ error: 'Expense not found.' });
   }
   const [result] = await getPool().query('DELETE FROM expenses WHERE id = ?', [id]);
   if (!result.affectedRows) return res.status(404).json({ error: 'Expense not found.' });
   res.json({ ok: true });
 });
+
+app.use('/api', (_req, res) => res.status(404).json({ error: 'API endpoint not found.' }));
 
 /* Serve the built React app if it exists (npm run build && npm start). */
 const dist = path.resolve(import.meta.dirname, '../dist');
@@ -279,8 +260,14 @@ if (fs.existsSync(dist)) {
 }
 
 app.use((err, _req, res, _next) => {
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'The request body is not valid JSON.' });
+  }
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'That request is too large. Please try a smaller entry.' });
+  }
   console.error(err);
-  res.status(500).json({ error: 'Something went wrong on the server.' });
+  return res.status(500).json({ error: 'Something went wrong on the server. Please try again.' });
 });
 
 const port = Number(process.env.PORT || 3001);

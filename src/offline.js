@@ -1,4 +1,5 @@
 const PREFIX = 'penny:pwa:';
+const MISSING = Symbol('missing');
 
 const round2 = (value) => Math.round(Number(value) * 100) / 100;
 
@@ -36,16 +37,16 @@ export function nextTempId() {
 // Older builds stored one un-namespaced book. Move it into General so nobody
 // loses their weeks when the separate Personal tracker is introduced.
 export function migrateLegacyScopeData() {
-  if (cacheGet('general:sessions', undefined) !== undefined) return;
-  const sessions = cacheGet('sessions', undefined);
-  if (sessions === undefined) return;
+  if (cacheGet('general:sessions', MISSING) !== MISSING) return;
+  const sessions = cacheGet('sessions', MISSING);
+  if (sessions === MISSING) return;
 
   cacheSet('general:sessions', sessions);
   for (const session of sessions) {
-    const expenses = cacheGet(`expenses:${session.id}`, undefined);
-    if (expenses !== undefined) cacheSet(`general:expenses:${session.id}`, expenses);
-    const summary = cacheGet(`summary:${session.id}`, undefined);
-    if (summary !== undefined) cacheSet(`general:summary:${session.id}`, summary);
+    const expenses = cacheGet(`expenses:${session.id}`, MISSING);
+    if (expenses !== MISSING) cacheSet(`general:expenses:${session.id}`, expenses);
+    const summary = cacheGet(`summary:${session.id}`, MISSING);
+    if (summary !== MISSING) cacheSet(`general:summary:${session.id}`, summary);
   }
 }
 

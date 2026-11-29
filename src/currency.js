@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import { DEFAULT_CURRENCY } from './config';
-import { prefGet, prefSet } from './offline';
+import { DEFAULT_CURRENCY } from './config.js';
+import { prefGet, prefSet } from './offline.js';
 
 // `locale` controls the symbol and grouping style; the currency's own default
 // fraction digits are used (0 for dong/won/yen/rupiah, 2 for most others).

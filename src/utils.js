@@ -1,5 +1,5 @@
-import { LOCALE } from './config';
-import { getCurrency } from './currency';
+import { LOCALE } from './config.js';
+import { getCurrency } from './currency.js';
 
 export function formatMoney(value) {
   const currency = getCurrency();

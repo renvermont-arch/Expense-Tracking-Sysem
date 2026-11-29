@@ -22,6 +22,7 @@ migrateLegacyScopeData();
 // Local dev uses the Vite proxy (/api). Published builds use a hosted API only
 // when VITE_API_BASE_URL is set; otherwise they run entirely on-device.
 const configuredApi = import.meta.env.VITE_API_BASE_URL;
+const configuredToken = import.meta.env.VITE_API_TOKEN;
 const API_BASE = (configuredApi || '/api').replace(/\/$/, '');
 export const isLocalOnly = !import.meta.env.DEV && !configuredApi;
 
@@ -37,7 +38,11 @@ async function request(path, options = {}) {
   try {
     response = await fetch(`${API_BASE}${path}`, {
       ...options,
-      headers: options.body ? { 'Content-Type': 'application/json' } : undefined,
+      headers: {
+        ...(configuredToken ? { Authorization: `Bearer ${configuredToken}` } : {}),
+        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(options.headers || {}),
+      },
     });
   } catch {
     throw new Error('Cannot reach the server. Your changes will sync when you are back online.');

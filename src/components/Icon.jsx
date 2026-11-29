@@ -14,6 +14,8 @@ const paths = {
   download: <><path d="M12 3v12m-5-5 5 5 5-5" /><path d="M4 17v3h16v-3" /></>,
   menu: <><path d="M4 7h16M4 12h16M4 17h16" /></>,
   target: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="1" /></>,
+  search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-3.6-3.6" /></>,
+  trend: <><path d="m3 17 6-6 4 4 8-8" /><path d="M15 7h6v6" /></>,
 };
 
 export default function Icon({ name, size = 18, className = '' }) {

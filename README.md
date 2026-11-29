@@ -14,7 +14,9 @@ Track purchases per **weekly session**, see each item's details, category breakd
 - Edit and delete expenses; delete weeks
 - Set a **weekly budget** for each week. The dashboard shows how much is left, a progress bar, and an over-budget warning; it updates as soon as you add, edit, or delete an expense.
 - Once a week's end date passes, a wrap-up card at the bottom of that week shows the **money saved** (budget minus spending), or how far over budget you went.
-- Dashboard shows total spent, item count, average, biggest purchase, per-category bars, spending-day bars, and a Purchases list that shows only the newest purchase until you expand the scrollable full list grouped by date
+- Dashboard shows total spent, item count, average, biggest purchase, per-category bars, spending-day bars, and a Purchases list that shows only the newest purchase until you expand the full list
+- Search purchases by item or note, filter by category or purchase date, and sort by newest added, purchase date, or amount; very large weeks stream their rows as you scroll
+- Trends panel with week-over-week change, monthly total, average per spending day, and category movement versus the previous week
 - Phone-friendly pastel UI with touch-sized buttons, a slide-out weeks drawer, and bottom-sheet forms
 - **Installable PWA** with a service worker, app icon, and offline support: previously viewed weeks/data open without a connection, and changes you make offline are saved on the device and synced automatically when you reconnect
 - **Automatic updates on phones**: every push to `main` deploys a newly stamped build; installed apps check for it when they go online or regain focus and refresh themselves to the newest version
@@ -81,6 +83,15 @@ GitHub Pages can only serve static files — it cannot run MySQL or the Express 
 
 To deploy the API yourself, run `npm start` on the host with these environment variables: `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `PORT`, and `ALLOWED_ORIGINS`. The server creates its schema on first run, exactly as it does with XAMPP locally.
 
+### Hosted API hardening
+
+The server validates all session and expense writes, rejects impossible dates and out-of-range numbers, caps JSON bodies at 32 KB, sets basic security headers, hides the Express version header, and rate-limits `/api` per IP. It also supports an optional bearer token:
+
+- Set `API_TOKEN` on the API host to require `Authorization: Bearer …` on every API call except `/api/health`.
+- Set repository variable `VITE_API_TOKEN` to the same value so the static app sends that header. It is compiled into the JavaScript bundle, so treat it as a basic gate against casual access, **not** a substitute for real user accounts.
+
+Rate limiting can be tuned with `RATE_LIMIT_WINDOW_MS` (default `60000`) and `RATE_LIMIT_MAX` (default `300`). Because the limiter is in memory, a multi-instance host should put a shared limiter in front of the API.
+
 ### Automatic updates after a push
 
 The deploy workflow writes a fresh `public/version.json` (commit SHA + build time) before building, so every push produces a different service worker. Installed apps check for that new worker when they come back online, when they regain focus, and periodically while open. New workers activate immediately and the app reloads onto the new version — no reinstall or manual refresh needed. While you are typing in a form, the reload waits until you leave the field.
@@ -88,6 +99,7 @@ The deploy workflow writes a fresh `public/version.json` (commit SHA + build tim
 ## Other commands
 
 ```powershell
+npm test        # unit tests for summary math, offline queue, helpers, and API hardening
 npm run build   # production build into dist/ (includes the service worker + manifest)
 npm start       # serve the built app + API from http://localhost:3001
 npm run icons   # regenerate app icons after editing public/icon.svg
