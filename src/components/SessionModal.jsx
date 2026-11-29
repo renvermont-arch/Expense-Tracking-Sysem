@@ -7,6 +7,12 @@ export default function SessionModal({ session, onClose, onSubmit, busy }) {
   const editing = Boolean(session);
   const thisMonday = mondayOf(new Date());
   const lastMonday = addDays(thisMonday, -7);
+  const nextMonday = addDays(thisMonday, 7);
+  const weekChoices = [
+    { label: 'Last week', monday: lastMonday },
+    { label: 'This week', monday: thisMonday },
+    { label: 'Next week', monday: nextMonday },
+  ];
 
   const [form, setForm] = useState(() =>
     session
@@ -35,6 +41,26 @@ export default function SessionModal({ session, onClose, onSubmit, busy }) {
     }));
   };
 
+  const isAutoRange = (monday) =>
+    form.week_start === isoDate(monday) && form.week_end === isoDate(addDays(monday, 6));
+
+  const changeStart = (event) => {
+    const value = event.target.value;
+    const start = new Date(`${value}T00:00:00`);
+    setForm((current) => {
+      const previous = new Date(`${current.week_start}T00:00:00`);
+      const autoEnd =
+        !Number.isNaN(previous.getTime()) && current.week_end === isoDate(addDays(previous, 6));
+      const valid = !Number.isNaN(start.getTime());
+      return {
+        ...current,
+        name: valid && current.name.startsWith('Week of') ? weekLabel(start) : current.name,
+        week_start: value,
+        week_end: autoEnd && valid ? isoDate(addDays(start, 6)) : current.week_end,
+      };
+    });
+  };
+
   return (
     <Modal
       title={editing ? 'Rename week' : 'New week'}
@@ -49,12 +75,16 @@ export default function SessionModal({ session, onClose, onSubmit, busy }) {
       >
         {!editing && (
           <div className="quick-range">
-            <button type="button" onClick={() => chooseWeek(thisMonday)} className="chip-button active">
-              <Icon name="calendar" size={15} /> This week
-            </button>
-            <button type="button" onClick={() => chooseWeek(lastMonday)} className="chip-button">
-              <Icon name="calendar" size={15} /> Last week
-            </button>
+            {weekChoices.map(({ label, monday }) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => chooseWeek(monday)}
+                className={`chip-button ${isAutoRange(monday) ? 'active' : ''}`}
+              >
+                <Icon name="calendar" size={15} /> {label}
+              </button>
+            ))}
           </div>
         )}
 
@@ -71,14 +101,7 @@ export default function SessionModal({ session, onClose, onSubmit, busy }) {
                   type="date"
                   required
                   value={form.week_start}
-                  onChange={(event) => {
-                    const start = new Date(`${event.target.value}T00:00:00`);
-                    setForm((current) => ({
-                      ...current,
-                      week_start: event.target.value,
-                      week_end: Number.isNaN(start.getTime()) ? current.week_end : isoDate(addDays(start, 6)),
-                    }));
-                  }}
+                  onChange={changeStart}
                 />
               </label>
               <label className="field">
@@ -101,7 +124,10 @@ export default function SessionModal({ session, onClose, onSubmit, busy }) {
           </label>
         </div>
 
-        <p className="form-hint">Each week keeps its own purchases and total. ✨</p>
+        <p className="form-hint">
+          Dates are filled in from your device calendar — edit them if you need another range.
+          Each week keeps its own purchases and total. ✨
+        </p>
 
         <div className="modal-actions">
           <button type="button" className="button button-ghost" onClick={onClose}>Cancel</button>
