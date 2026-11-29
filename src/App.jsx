@@ -241,8 +241,18 @@ export default function App() {
             >
               <Icon name="menu" size={20} />
             </button>
-            <div>
-              <ScopeTabs />
+            <div className="topbar-heading-copy">
+              <div className="scope-row">
+                <span
+                  className={`connection-indicator ${online ? 'is-online' : 'is-offline'}`}
+                  role="status"
+                  aria-label={online ? 'Online' : 'Offline'}
+                  title={online ? 'Online — changes sync automatically' : 'Offline — changes will sync later'}
+                >
+                  <span className="connection-light" aria-hidden="true" />
+                </span>
+                <ScopeTabs />
+              </div>
               <h2>Hey there, let’s check your spending <span aria-hidden="true">👋</span></h2>
             </div>
           </div>
@@ -280,12 +290,6 @@ export default function App() {
             </button>
           </div>
         </header>
-
-        {!online && (
-          <div className="status-banner status-offline" role="status">
-            <span>📴 <strong>Offline mode</strong> — you can keep logging. Everything syncs when you reconnect.</span>
-          </div>
-        )}
 
         {syncMessage && online && (
           <div className="status-banner status-sync" role="status">
