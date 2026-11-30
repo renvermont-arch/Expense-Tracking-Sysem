@@ -261,29 +261,27 @@ export default function App() {
       <main className="main">
         <header className="topbar">
           <div className="topbar-heading">
-            <button
-              type="button"
-              className="icon-button menu-button"
-              aria-label="Open weeks panel"
-              aria-expanded={sidebarOpen}
-              onClick={() => setSidebarOpen(true)}
-            >
-              <Icon name="menu" size={20} />
-            </button>
-            <div className="topbar-heading-copy">
-              <div className="scope-row">
-                <span
-                  className={`connection-indicator ${online ? 'is-online' : 'is-offline'}`}
-                  role="status"
-                  aria-label={online ? 'Online' : 'Offline'}
-                  title={online ? 'Online — changes sync automatically' : 'Offline — changes will sync later'}
-                >
-                  <span className="connection-light" aria-hidden="true" />
-                </span>
-                <ScopeTabs />
-              </div>
-              <h2>Hey there, let’s check your spending <span aria-hidden="true">👋</span></h2>
+            <div className="topbar-heading-row">
+              <button
+                type="button"
+                className="icon-button menu-button"
+                aria-label="Open weeks panel"
+                aria-expanded={sidebarOpen}
+                onClick={() => setSidebarOpen(true)}
+              >
+                <Icon name="menu" size={20} />
+              </button>
+              <ScopeTabs />
+              <span
+                className={`connection-indicator ${online ? 'is-online' : 'is-offline'}`}
+                role="status"
+                aria-label={online ? 'Online' : 'Offline'}
+                title={online ? 'Online — changes sync automatically' : 'Offline — changes will sync later'}
+              >
+                <span className="connection-light" aria-hidden="true" />
+              </span>
             </div>
+            <h2>Hey there, let’s check your spending <span aria-hidden="true">👋</span></h2>
           </div>
           <div className="topbar-actions">
             <CurrencySelect />
